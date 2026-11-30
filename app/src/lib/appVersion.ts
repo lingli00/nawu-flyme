@@ -12,7 +12,7 @@
  *   （`versionName` 与 `versionCode`）+ `package.json` 的 `version`
  *   + 服务端 `storage/app-release/manifest.json`。
  */
-export const APP_VERSION = '1.8.0';
+export const APP_VERSION = '1.8.1';
 
 /**
  * 更新渠道（v1.0.36 起；★v1.6.4 改指「自己正在运行的服务端站点根目录」）。
@@ -23,8 +23,8 @@ export const APP_VERSION = '1.8.0';
  *
  * ★该地址是唯一硬编码的渠道地址，换服务器只改这一处。
  *
- * ★v1.6.4（本次）：渠道从公共分发目录 `http://0.0.0.0/nawu-update/`
- * 切到**当前正在运行的服务端站点根目录** `https://your.domain.com/`。
+ * ★v1.6.4（本次）：渠道从公共分发目录 `http://106.53.204.29/nawu-update/`
+ * 切到**当前正在运行的服务端站点根目录** `https://x.133388.xyz/`。
  * 这样发布更新只需把两个文件直接丢到网站根目录（FTP / 宝塔文件管理器都行）：
  *
  *   站点根/app-manifest.json   ← 本渠道清单（App 检查更新读它）
@@ -46,7 +46,7 @@ export const APP_VERSION = '1.8.0';
  *   · 增量补丁一次都没用上（只能下 14MB 全量包）；
  *   · 用户服务器没同步 manifest 时，直接显示「已是最新版本」。
  */
-export const OFFICIAL_UPDATE_CHANNEL = 'https://your.domain.com/';
+export const OFFICIAL_UPDATE_CHANNEL = 'https://x.133388.xyz/';
 
 /**
  * 按 `.` 分段的数字版本比较：`a > b` → 1，`a < b` → -1，相等 → 0。
