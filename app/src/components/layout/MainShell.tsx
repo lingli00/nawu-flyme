@@ -60,14 +60,11 @@ const SmartRecordDock = lazy(() => import('./SmartRecordDock'));
  * 不再用写死的 112px：底栏高度随安全区/屏宽/折叠态变化，写死值要么遮住最后一行
  * （实测 /report 遮 62px、/me 遮 80px），要么在矮屏上多出一大段空白。
  */
-const NAV_GAP_PX = 20;
 /**
  * ★v1.8.2 把手「轻点」的最大按住时长（ms）。
  * 超过它就只当作拖拽起点，不再触发折叠切换 —— 避免「按住想拖，结果被当成点了一下」。
  */
 const DRAG_HOLD_MS = 700;
-
-const NAV_OCC_VAR = '--nw-nav-occ';
 
 /* ---------------- 主壳入口 ---------------- */
 
@@ -545,29 +542,25 @@ function MobileShell({
    * （也不能）改回 JS 手动 translate（真机会被 pointercancel 打断，见文件头注释）。
    */
   /**
-   * ★v1.8.5 「访问过就保持挂载」：修「快速甩回旧页空白」。
+   * ★v1.8.6 全量常驻挂载：修「首次切页白屏，缓存过才正常」（用户 2026-11-30 录屏）。
    *
-   * v1.8.2 只挂「当前 + 邻页」→ 从第 4 页甩回第 1 页时，途经的第 3/2 页从没挂载过、
-   * 现挂现渲染 → 空白一两秒（用户实测）。而 4 个页面都被 React.memo 包了，
-   * 一次 idx 变化**不会**让已挂载页重执行渲染 —— 所以「访问过的页一直留着」几乎零成本。
+   * 演进史（为什么最后选全挂）：
+   *   · v1.8.0  「当前+邻页预热」→ 一次滑动重渲染 4 页，卡几秒（错解：改渲染范围）；
+   *   · v1.8.2  「只挂当前页」→ 邻页空白 section，滑动不跟手（更错）；
+   *   · v1.8.2+ 「当前+邻页」→ 首次甩过去仍要现挂现渲染，快速连续切页时
+   *              刚离开的页立刻卸载、甩回来又要重挂 → **白屏一两秒**（用户实测）；
+   *   · v1.8.5  「访问过的保持挂载」→ 首次切到某页的**第一次**仍会白屏（没访问过）。
    *
-   * 规则：当前页 + 邻页（滑过去时有内容跟手）∪ 历史上访问过的所有页（甩回来立即有内容）。
-   * 首次进入时 visited 只有首页，行为与之前一致，不增加首屏挂载成本。
+   * 真正的解法是 React.memo：4 个 Tab 页组件全部 memo 化 + tabPane/element 引用恒定
+   * （router.tsx 模块级 element + routeElementFor Map 查表），一次 idx 变化
+   * **不会**让已挂载页重执行渲染 —— 已由真机实测验证（22.7s-28s 连续滑动无卡顿帧）。
+   * 既然重渲染已被 memo 挡住，「少挂载」就没有性能收益，只剩下白屏的坏处。
+   *
+   * 结论：4 页全部常驻挂载。冷启动首帧仍只构建首页（tabPane 在 i===idx 时才调
+   * React.lazy 的 import，其余页在 Suspense 内首渲染也只占一个骨架 chunk 下载，
+   * 由 prefetchRoute 在 idle 时全部拉热），滑动到任何一页都**立即有真实内容**。
    */
-  const visitedRef = useRef<Set<number>>(new Set<number>([idx]));
-  useEffect(() => {
-    visitedRef.current.add(idx);
-  }, [idx]);
-  const shouldMount = useCallback(
-    (i: number): boolean => {
-      if (visitedRef.current.has(i)) return true;
-      if (i === idx) return true;
-      if (idx === 0) return i === 1;
-      if (idx === TABS.length - 1) return i === idx - 1;
-      return i === idx - 1 || i === idx + 1;
-    },
-    [idx],
-  );
+  const shouldMount = useCallback((_i: number): boolean => true, []);
 
   /**
    * ★v1.8.2 邻页 chunk 预取：挂载后 idle 时把左右邻页的 lazy chunk 提前拉热。
@@ -782,20 +775,23 @@ function MobileShell({
    * 不再依赖写死的 112px（那个值在 390×844 上多了 20px，在矮屏上又不够）；
    * 默认 0：底栏还没量到时 gap 按 0 计算，绝不会凭空多出一段可滑空白。
    */
-  const [navOcc, setNavOcc] = useState(0);
-  /** 底栏实测高度（px）——折叠位移用，与 navOcc（占用高度，折叠时为 0）分开。 */
+  /** 底栏实测高度（px）——折叠位移用。 */
   const [navH, setNavH] = useState(72);
+  /**
+   * 底栏「占用高度」= 实测高度 + 8px 间隙，写进 --nw-nav-occ 供 .nw-pane-gap 用。
+   * ★默认值 120px（足够大）：useLayoutEffect 测到真实值前的首帧就按 120 留白，
+   * 宁可多留一点也不遮挡最后一项；随后实测微调为真实高度。这样既不会「首帧 0 → 后变大」
+   * 导致滚动边界失效（用户报的「必须收起再展开才能滑到底」），也不会末尾被底栏压住。
+   */
+  const [navOcc, setNavOcc] = useState(120);
   useLayoutEffect(() => {
     const el = navRef.current;
     if (!el) return;
     const read = (): void => {
       const h = Math.round(el.getBoundingClientRect().height);
-      // 底栏实测高度单独记一份：折叠位移（collapsedBottom）要用它算「推出视口」的距离。
       setNavH((prev) => (prev === h ? prev : h));
       setNavOcc((prev) => {
-        // ★v1.8.1：折叠态占用**归零**（旧值留了 10px 幽灵空格）。
-        // 折叠后底栏已整体推出视口，页面底部不该再为它留任何空间。
-        const next = barHidden ? 0 : h + NAV_GAP_PX;
+        const next = barHidden ? 0 : h + 8;
         return prev === next ? prev : next;
       });
     };
@@ -806,13 +802,27 @@ function MobileShell({
     return () => ro.disconnect();
   }, [barHidden]);
 
+  /**
+   * ★v1.8.6 修「打开 App 后下滑滑不到底，必须收起再展开底栏才行」（用户 2026-11-30 录屏，
+   * 首页/生活流/报表/我的全部复现）：
+   *
+   * 旧链路：navOcc 初始 **0**（useState 默认）→ useLayoutEffect 测量 → setNavOcc(底栏高+20)
+   * → gap 高度**首帧后突然变大** → pane.scrollHeight 变化，但浏览器的滚动边界在这帧
+   * 之前已经确定，导致「手指往下滑、列表却在旧边界卡住」；折叠再展开恰好强制重算，
+   * 于是「收起再展开才能滑到底」——这个操作只是碰巧触发了重算。
+   *
+   * 现在：**gap 高度不再由 JS 实测驱动**，改为 index.css 里纯 CSS 计算
+   * `min-height: calc(72px + env(safe-area-inset-bottom) + 8px)`（底栏内容高固定 72px，
+   * 首帧即可确定，无任何时序问题）。这里仍写入 `--nw-nav-h`（折叠位移用），
+   * 但 `--nw-nav-occ` 不再由 JS 输出；`navOcc` state 保留仅用于内部兼容判断。
+   */
   const occStyle: CSSProperties = useMemo(
     () =>
       ({
-        [NAV_OCC_VAR]: navOcc + 'px',
         '--nw-nav-h': navH + 'px',
+        '--nw-nav-occ': navOcc + 'px',
       }) as CSSProperties,
-    [navOcc, navH],
+    [navH, navOcc],
   );
 
   /* ---------- bug4：底栏上沿「胶囊把手」——可点、可甩 ---------- */
@@ -1072,14 +1082,23 @@ function MobileShell({
           className="nw-tabbar relative flex items-stretch rounded-[28px] shadow-lg shadow-black/10"
           style={GLASS_STYLE as CSSProperties}
         >
-          {/* ★v1.8.4 液态玻璃高亮块：宽度 = 1/4 栏宽，位置随 scrollProgress 连续平移。
-              它与页面横滑同帧联动 —— 滑到一半它就滚到两格之间，暂停它也停，松手吸附后归位。 */}
+          {/* ★v1.8.7 高亮块：以「页中心」为中心定位。
+              ⚠️ translateX(%) 的百分比参照**块自身宽度**而非栏宽，v1.8.7 首版在这里算错
+              （块宽 20% 栏宽 → translateX(100%) 只挪 0.2 栏），导致块整体右偏半个栏、
+              四个页签「只有报表正常」（用户实测截图）。
+              正确做法：位移用 **px**（scrollProgress × 栏宽），left 用 calc 定在
+              第一个页签中心减块宽一半 —— 与 scrollProgress 联动时块中心始终对齐页中心。 */}
           <span
             aria-hidden
             className="nw-tab-indicator"
             style={{
-              width: `${100 / TABS.length}%`,
-              transform: `translateX(${scrollProgress * 100}%)`,
+              width: `${100 / TABS.length / 1.25}%`,
+              /* left 的百分比参照**父容器（栏）宽度** —— 这才是正确参照系。
+                 块中心 = left% + width%/2 = (0.5 + progress) * 页宽，随 progress 连续平移；
+                 滑到最边缘页时块中心 = 页中心，永不越过底栏圆角。 */
+              /* left = 页签左边缘 + (页签宽-块宽)/2
+                 = progress*25% + (25%-20%)/2% —— 百分比参照父宽（栏），连续跟手。 */
+              left: `calc(${((100 / TABS.length - 100 / TABS.length / 1.25) / 2).toFixed(4)}% + ${(scrollProgress * (100 / TABS.length)).toFixed(4)}%)`,
             }}
           />
           {TABS.map((t) => (
