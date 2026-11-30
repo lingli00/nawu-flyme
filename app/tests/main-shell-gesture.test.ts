@@ -332,31 +332,31 @@ describe('MainShell · v1.3.4 原生滚动吸附分页器', () => {
     expect(Math.round(trackEl().scrollLeft)).toBe(W * 2);
   });
 
-  it('挂载当前页 + 左右邻页（不是全部四页）', async () => {
-    // ★v1.8.2 「跟手滑动」恢复：为让拖到一半时看得到邻页真实内容，恢复邻页预挂，
-    // 但只挂「当前页 + 左右邻页」，绝不挂全部四页（避免一次重渲染四棵页面树）。
-    //   idx=0 → 挂 [0,1]，第 2/3 页保持空 section。
+  it('四页全部常驻挂载（v1.8.6 修「首次切页白屏」）', async () => {
+    // ★v1.8.6：挂载策略演进为**全量常驻**。
+    // 演进史：v1.8.0 重渲染4页卡顿 → v1.8.2 只挂当前页（滑动空白）→ v1.8.2+ 当前+邻页
+    // （快速连续切页时刚离开的页卸载、甩回来重挂 → 白屏）→ v1.8.5 访问过的保留
+    // （第一次切到某页仍白屏）→ **v1.8.6 全挂 + memo**：重渲染已由 memo 隔离，
+    // 「少挂载」无性能收益只有白屏，故 4 页全部常驻。
     //
     // ⚠️ 本用例**故意只传 children、不传 tabPane**：MainShell 里 tabPane 与 children 是互斥的
     // 两条渲染路径（生产用 tabPane，测试靠 children=<PathProbe> 读路由）。
-    // 传了 tabPane 就看不到探针（pathNow() 返回 ''），所以这里走 children 路径验证门控。
     await renderShell();
     expect(pathNow()).toBe('/home');
-    // 当前页 aria-hidden=false，其余三页 true（含已挂载的邻页——它可见但不可交互/不在无障碍树）。
+    // 当前页 aria-hidden=false，其余三页 true（可见但不可交互/不在无障碍树）。
     expect(panes().map((p) => p.getAttribute('aria-hidden'))).toEqual(['false', 'true', 'true', 'true']);
-    // 首页(idx0)挂 [0,1]：pane0、pane1 有真实内容（下拉刷新层 + 页面树），pane2、pane3 空。
-    expect(panes()[0].children.length).toBeGreaterThan(0);
-    expect(panes()[1].children.length).toBeGreaterThan(0); // ★邻页已预挂真实内容
-    expect(panes()[2].children.length).toBe(0); // 远页不挂
-    expect(panes()[3].children.length).toBe(0);
-
-    // 切到第 2 页(/ledger)：重新计算挂载窗口 → [0,1,2]，第 3 页仍不挂。
-    await scrollTo(W, true);
-    expect(pathNow()).toBe('/ledger');
+    // 四页全部有真实内容：冷启动即可向任何方向滑、永不白屏。
     expect(panes()[0].children.length).toBeGreaterThan(0);
     expect(panes()[1].children.length).toBeGreaterThan(0);
-    expect(panes()[2].children.length).toBeGreaterThan(0); // 新邻页挂上
-    expect(panes()[3].children.length).toBe(0);
+    expect(panes()[2].children.length).toBeGreaterThan(0);
+    expect(panes()[3].children.length).toBeGreaterThan(0);
+
+    // 切到第 2 页：四页仍全部挂载（memo 保证已挂页不重执行渲染）。
+    await scrollTo(W, true);
+    expect(pathNow()).toBe('/ledger');
+    panes().forEach((p, i) => {
+      expect(p.children.length, `pane${i} 应保持挂载`).toBeGreaterThan(0);
+    });
   });
 
   it('逐页滑到末页：访问过的页全部保持挂载（甩回不空白）', async () => {
