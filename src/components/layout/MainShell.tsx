@@ -775,15 +775,25 @@ function MobileShell({
    * 不再依赖写死的 112px（那个值在 390×844 上多了 20px，在矮屏上又不够）；
    * 默认 0：底栏还没量到时 gap 按 0 计算，绝不会凭空多出一段可滑空白。
    */
-  /** 底栏实测高度（px）——折叠位移用，与 navOcc（占用高度，折叠时为 0）分开。 */
+  /** 底栏实测高度（px）——折叠位移用。 */
   const [navH, setNavH] = useState(72);
+  /**
+   * 底栏「占用高度」= 实测高度 + 8px 间隙，写进 --nw-nav-occ 供 .nw-pane-gap 用。
+   * ★默认值 120px（足够大）：useLayoutEffect 测到真实值前的首帧就按 120 留白，
+   * 宁可多留一点也不遮挡最后一项；随后实测微调为真实高度。这样既不会「首帧 0 → 后变大」
+   * 导致滚动边界失效（用户报的「必须收起再展开才能滑到底」），也不会末尾被底栏压住。
+   */
+  const [navOcc, setNavOcc] = useState(120);
   useLayoutEffect(() => {
     const el = navRef.current;
     if (!el) return;
     const read = (): void => {
       const h = Math.round(el.getBoundingClientRect().height);
-      // 底栏实测高度单独记一份：折叠位移（collapsedBottom）要用它算「推出视口」的距离。
       setNavH((prev) => (prev === h ? prev : h));
+      setNavOcc((prev) => {
+        const next = barHidden ? 0 : h + 8;
+        return prev === next ? prev : next;
+      });
     };
     read();
     if (typeof ResizeObserver === 'undefined') return;
@@ -810,8 +820,9 @@ function MobileShell({
     () =>
       ({
         '--nw-nav-h': navH + 'px',
+        '--nw-nav-occ': navOcc + 'px',
       }) as CSSProperties,
-    [navH],
+    [navH, navOcc],
   );
 
   /* ---------- bug4：底栏上沿「胶囊把手」——可点、可甩 ---------- */
