@@ -1444,7 +1444,13 @@ html[data-theme='dark'] .nw-glass-mask {
    底栏折叠态由 [data-compact] 换成手机底部安全区那一条（只留 10px）。 */
 .nw-pane-gap {
   flex: 1 1 auto;
-  min-height: var(--nw-nav-occ, 88px);
+  /* ★v1.8.6 纯 CSS 计算避让高度（修「打开 App 后滑不到底，必须收起再展开底栏才行」）：
+     旧值 `var(--nw-nav-occ)` 由 JS 在 useLayoutEffect 里实测底栏后写入，
+     初值是 0 → 首帧后突然变成 ~100px。pane 的滚动边界在这一帧之前已经定型，
+     于是「滑到旧边界就卡住」；折叠再展开恰好触发重算，才碰巧能滑到底。
+     底栏内容高固定 72px（GLASS_STYLE 内 py 与图标行决定），下沿再抬 safe-area + 8px，
+     所以避让 = 72 + safe-area + 8，**首帧即正确，无时序依赖**。 */
+  min-height: var(--nw-nav-occ, 120px);
 }
 .nw-pane-gap[data-compact='true'] {
   min-height: calc(env(safe-area-inset-bottom) + 10px);
@@ -1491,7 +1497,7 @@ html[data-theme='dark'] .nw-glass-mask {
    - 只作用于移动壳：桌面壳的抽屉/内容列有自己的留白，不需要。 */
 .nw-shell-page > .nw-page-gap {
   display: block;
-  height: var(--nw-nav-occ, 0px);
+  height: var(--nw-nav-occ, 120px);
   flex: none;
 }
 html[data-shell='pc'] .nw-shell-page > .nw-page-gap {
@@ -1524,6 +1530,9 @@ html[data-shell='pc'] .nw-shell-page > .nw-page-gap {
   position: relative;
   display: flex;
   align-items: stretch;
+  /* ★v1.8.7 物理兜底：圆角容器裁掉指示块在边缘的任何溢出
+     （配合 JSX 的「中心定位 + 20% 宽」，双保险，确保边缘 Tab 不显大）。 */
+  overflow: hidden;
 }
 
 /* ★v1.8.4 液态玻璃「滑动高亮块」：跟页面横滑同帧平移的指示块。
@@ -1533,11 +1542,12 @@ html[data-shell='pc'] .nw-shell-page > .nw-page-gap {
    它垫在四个页签下面（z-index 0，页签在 z-index 1），所以文字/图标始终在上层。 */
 .nw-tab-indicator {
   position: absolute;
-  left: 0;
-  top: 6px;
-  bottom: 6px;
+  /* ★v1.8.7 left 由 JSX 按「页中心」给定（1/(2N)），不再固定 0；
+     top/bottom 内收到 8px，块更小巧精致。 */
+  top: 8px;
+  bottom: 8px;
   z-index: 0;
-  border-radius: 20px;
+  border-radius: 18px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, #fff 50%, transparent),
