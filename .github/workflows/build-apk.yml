@@ -70,6 +70,7 @@ jobs:
       # 注意：secrets 上下文不能出现在 if 表达式里，否则整个 workflow 文件会被判为无效
       # （表现为一次 0 job、秒级失败的运行）。所以判断放进 shell。
       - name: Materialize signing keystore (required)
+        working-directory: app
         env:
           KEYSTORE_B64: ${{ secrets.NAWU_KEYSTORE_BASE64 }}
           STORE_FILE: ${{ secrets.NAWU_STORE_FILE }}
@@ -100,6 +101,7 @@ jobs:
           echo "签名 Secrets 已就位"
 
       - name: Build release APK
+        working-directory: app
         env:
           NAWU_STORE_FILE: ${{ secrets.NAWU_STORE_FILE }}
           NAWU_STORE_PASSWORD: ${{ secrets.NAWU_STORE_PASSWORD }}
@@ -111,6 +113,7 @@ jobs:
 
       - name: Rename APK with version
         id: apk
+        working-directory: app
         run: |
           VER=$(grep -oP 'versionName "\K[^"]+' android/app/build.gradle)
           OUT="nawu-v${VER}.apk"
@@ -123,11 +126,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nawu-apk-v${{ steps.apk.outputs.version }}
-          path: ${{ steps.apk.outputs.file }}
+          path: app/${{ steps.apk.outputs.file }}
 
       - name: Create GitHub Release (only on tag push)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ steps.apk.outputs.file }}
+          files: app/${{ steps.apk.outputs.file }}
           generate_release_notes: true
