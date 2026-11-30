@@ -25,6 +25,7 @@ jobs:
           node-version: '22'
 
       - name: Install deps (official registry + retry)
+        working-directory: app
         run: |
           # ★lock 的 resolved 指向 registry.npmmirror.com（国内镜像），GitHub Actions 机房
           #   访问它会超时/被拒 → Install deps 必失败。CI 强制切回官方 registry，
@@ -42,9 +43,11 @@ jobs:
           npm i --no-save --registry=https://registry.npmjs.org/ @rollup/rollup-linux-x64-gnu @esbuild/linux-x64 || true
 
       - name: Build web bundle
+        working-directory: app
         run: npm run build
 
       - name: Sync web assets into Android project
+        working-directory: app
         run: npx cap sync android
 
       - name: Setup JDK 21
