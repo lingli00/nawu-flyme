@@ -1450,7 +1450,7 @@ html[data-theme='dark'] .nw-glass-mask {
      于是「滑到旧边界就卡住」；折叠再展开恰好触发重算，才碰巧能滑到底。
      底栏内容高固定 72px（GLASS_STYLE 内 py 与图标行决定），下沿再抬 safe-area + 8px，
      所以避让 = 72 + safe-area + 8，**首帧即正确，无时序依赖**。 */
-  min-height: calc(72px + env(safe-area-inset-bottom) + 8px);
+  min-height: var(--nw-nav-occ, 120px);
 }
 .nw-pane-gap[data-compact='true'] {
   min-height: calc(env(safe-area-inset-bottom) + 10px);
@@ -1497,8 +1497,7 @@ html[data-theme='dark'] .nw-glass-mask {
    - 只作用于移动壳：桌面壳的抽屉/内容列有自己的留白，不需要。 */
 .nw-shell-page > .nw-page-gap {
   display: block;
-  /* ★v1.8.6 同 pane-gap：纯 CSS 计算，首帧即正确。 */
-  height: calc(72px + env(safe-area-inset-bottom) + 8px);
+  height: var(--nw-nav-occ, 120px);
   flex: none;
 }
 html[data-shell='pc'] .nw-shell-page > .nw-page-gap {
