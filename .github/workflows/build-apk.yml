@@ -24,18 +24,22 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install deps (retry x3)
+      - name: Install deps (official registry + retry)
         run: |
+          # ★lock 的 resolved 指向 registry.npmmirror.com（国内镜像），GitHub Actions 机房
+          #   访问它会超时/被拒 → Install deps 必失败。CI 强制切回官方 registry，
+          #   npm 会把 lock 里的镜像地址当作可替换源（package-lock v3 会遵循 --registry）。
+          npm config set registry https://registry.npmjs.org/
           ok=0
           for i in 1 2 3; do
             echo "== npm install attempt $i =="
-            if npm install --no-audit --no-fund; then ok=1; break; fi
+            if npm install --no-audit --no-fund --registry=https://registry.npmjs.org/ --fetch-retries=5 --fetch-retry-maxtimeout=60000; then ok=1; break; fi
             echo "== attempt $i failed, retry in 10s =="
             sleep 10
           done
           if [ "$ok" != "1" ]; then echo "::error::npm install failed 3 times"; exit 1; fi
           # lockfile generated on Windows lacks Linux optional deps (npm/cli#4828)
-          npm i --no-save @rollup/rollup-linux-x64-gnu @esbuild/linux-x64 || true
+          npm i --no-save --registry=https://registry.npmjs.org/ @rollup/rollup-linux-x64-gnu @esbuild/linux-x64 || true
 
       - name: Build web bundle
         run: npm run build
