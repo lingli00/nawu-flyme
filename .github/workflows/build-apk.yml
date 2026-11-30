@@ -24,10 +24,17 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install deps
+      - name: Install deps (retry x3)
         run: |
-          npm install --no-audit --no-fund
-          # lockfile 在 Windows 生成，缺 Linux 原生可选依赖（npm/cli#4828），CI 补装
+          ok=0
+          for i in 1 2 3; do
+            echo "== npm install attempt $i =="
+            if npm install --no-audit --no-fund; then ok=1; break; fi
+            echo "== attempt $i failed, retry in 10s =="
+            sleep 10
+          done
+          if [ "$ok" != "1" ]; then echo "::error::npm install failed 3 times"; exit 1; fi
+          # lockfile generated on Windows lacks Linux optional deps (npm/cli#4828)
           npm i --no-save @rollup/rollup-linux-x64-gnu @esbuild/linux-x64 || true
 
       - name: Build web bundle
