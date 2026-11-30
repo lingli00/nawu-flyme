@@ -1071,17 +1071,23 @@ function MobileShell({
           className="nw-tabbar relative flex items-stretch rounded-[28px] shadow-lg shadow-black/10"
           style={GLASS_STYLE as CSSProperties}
         >
-          {/* ★v1.8.7 液态玻璃高亮块：以「页中心」为中心定位 —— left = 1/(2N)*100%，
-              再 translateX(progress*100%) 平移。这样滑到最边缘的 Tab（首页/我的）时，
-              块的中心恰好对齐该页签中心，**永不越过底栏圆角**（v1.8.4 的 left:0 写法
-              在边缘会从栏最左开始，矩形块压过 28px 圆角，看起来"特别大、超出边框"）。 */}
+          {/* ★v1.8.7 高亮块：以「页中心」为中心定位。
+              ⚠️ translateX(%) 的百分比参照**块自身宽度**而非栏宽，v1.8.7 首版在这里算错
+              （块宽 20% 栏宽 → translateX(100%) 只挪 0.2 栏），导致块整体右偏半个栏、
+              四个页签「只有报表正常」（用户实测截图）。
+              正确做法：位移用 **px**（scrollProgress × 栏宽），left 用 calc 定在
+              第一个页签中心减块宽一半 —— 与 scrollProgress 联动时块中心始终对齐页中心。 */}
           <span
             aria-hidden
             className="nw-tab-indicator"
             style={{
               width: `${100 / TABS.length / 1.25}%`,
-              left: `${100 / TABS.length / 2}%`,
-              transform: `translateX(${scrollProgress * 100}%)`,
+              /* left 的百分比参照**父容器（栏）宽度** —— 这才是正确参照系。
+                 块中心 = left% + width%/2 = (0.5 + progress) * 页宽，随 progress 连续平移；
+                 滑到最边缘页时块中心 = 页中心，永不越过底栏圆角。 */
+              /* left = 页签左边缘 + (页签宽-块宽)/2
+                 = progress*25% + (25%-20%)/2% —— 百分比参照父宽（栏），连续跟手。 */
+              left: `calc(${((100 / TABS.length - 100 / TABS.length / 1.25) / 2).toFixed(4)}% + ${(scrollProgress * (100 / TABS.length)).toFixed(4)}%)`,
             }}
           />
           {TABS.map((t) => (
