@@ -14,6 +14,7 @@ import { isNative } from './net/env';
 import { UiHost } from './components/ui/UiHost';
 import { setHapticsEnabled } from './lib/haptics';
 import { BrandMark } from './components/BrandMark';
+import { DEFAULT_SERVER_ORIGIN } from './lib/defaultServer';
 
 /**
  * 键盘残留高度修复（v1.0.16，仅原生）。
@@ -62,50 +63,42 @@ function useKeyboardResumeFix(): void {
 }
 
 /**
- * 浏览器端自动注册服务器：网页用户本来就是从服务器打开的页面，
- * 服务器地址就是当前站点 origin —— 让用户再手填 IP 毫无道理（App 端才需要）。
- * 模块级防重入：hydrate 后只尝试一次；彻底失败则回落离线模式（仍可用全部记账功能）。
+ * ★v1.8.2 固定使用默认生产服务器：开屏不再让用户「选服务器地址 / 先离线使用」。
+ * - App（原生）用构建期注入的 DEFAULT_SERVER_ORIGIN（生产域名）；
+ * - 网页端用当前站点 origin（本身就是生产站点）。
+ * 模块级防重入：hydrate 后只尝试一次；失败静默（App 仍可离线记账，备份/登录按需再触发）。
  */
-let autoServerOnce = false;
-async function ensureBrowserServer(): Promise<void> {
-  if (autoServerOnce) return;
-  autoServerOnce = true;
+let defaultServerOnce = false;
+async function ensureDefaultServer(): Promise<void> {
+  if (defaultServerOnce) return;
+  defaultServerOnce = true;
+  const url = isNative() ? DEFAULT_SERVER_ORIGIN : window.location.origin;
+  if (!url) return;
   const { add } = useServerStore.getState();
   try {
-    await add({ alias: '当前站点', url: window.location.origin });
+    await add({ alias: '生产服务器', url });
   } catch {
-    await useAppStore.getState().setOfflineMode(true);
+    /* 静默：本地记账不受影响 */
   }
 }
 
 /**
- * 路由守卫（架构 §5.4 + 主理人拍板修订）：
- * - 未 hydrate → 启动骨架（App 根部处理）
- * - App 端：无服务器配置且未选择离线 → 引导页（真机不知道服务器在哪，必须让用户填）
- * - 网页端（浏览器）：绝不进引导页 —— 自动把当前站点注册为服务器，直接进应用；
- *   服务器管理仍可从「我的」页进入（App 场景保留）。
- * - **不再强制登录**：允许未登录离线使用全部记账功能，登录从「我的」页进入
+ * 路由守卫：**不再有服务器选择引导页**。
+ * 未 hydrate → 启动骨架；hydrate 后若无服务器配置 → 自动注册默认生产服务器，直接进应用。
+ * 不再强制登录：未登录也可离线使用全部记账功能。
  */
 function RouteGuard({ children }: { children: ReactNode }): JSX.Element {
   const navigate = useNavigate();
   const location = useLocation();
   const hydrated = useAppStore((s) => s.hydrated);
-  const offlineMode = useAppStore((s) => s.offlineMode);
   const serverCount = useServerStore((s) => s.servers.length);
-  const native = isNative();
 
   useEffect(() => {
     if (!hydrated) return;
-    if (!native) {
-      // 网页端：自动配置当前站点；若手动导航到引导页一律弹回首页
-      if (serverCount === 0 && !offlineMode) void ensureBrowserServer();
-      if (location.pathname.startsWith('/onboarding')) navigate('/home', { replace: true });
-      return;
-    }
-    if (serverCount === 0 && !offlineMode) {
-      navigate('/onboarding/server', { replace: true });
-    }
-  }, [hydrated, location.pathname, navigate, native, offlineMode, serverCount]);
+    if (serverCount === 0) void ensureDefaultServer();
+    // 历史 /onboarding/* 深链一律弹回首页（引导页已删除）
+    if (location.pathname.startsWith('/onboarding')) navigate('/home', { replace: true });
+  }, [hydrated, location.pathname, navigate, serverCount]);
 
   return <>{children}</>;
 }
