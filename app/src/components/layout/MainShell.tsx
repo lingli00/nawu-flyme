@@ -92,7 +92,7 @@ const SHELL_PATHS = new Set(['/home', '/ledger', '/report', '/me']);
  * 规则/服务器/设置」统一 —— 用户要求「跟页面中其他子页面一样，做成右边抽屉的效果，
  * 效果要统一」。这些页面本身都套 PageShell（自带返回栏），所以只需改这一处名单。
  */
-const DRAWER_PATHS = ['/wall', '/backup', '/categories', '/rules', '/servers', '/settings', '/ai', '/account'];
+const DRAWER_PATHS = ['/backup', '/categories', '/rules', '/settings', '/ai', '/account'];
 
 function isRecordPath(p: string): boolean {
   return p === '/record' || p.startsWith('/record/');
