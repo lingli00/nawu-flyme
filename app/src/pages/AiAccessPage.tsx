@@ -370,7 +370,7 @@ export default function AiAccessPage() {
       ) : (
         <>
           {/* 1 · API 地址 */}
-          <StepCard step="1" icon={<Link2 size={17} strokeWidth={1.9} />} title="复制 API 地址" subtitle="填进你 AI 后台的自定义工具 / HTTP 工具">
+          <StepCard step="1" icon={<Link2 size={17} strokeWidth={1.9} />} title="接入信息" subtitle="复制下方向 AI 的完整接入说明，再把 Key 告诉它即可">
             <div className="flex items-center gap-2 rounded-btn border border-line bg-surface-2 px-3 py-2.5">
               <code className="min-w-0 flex-1 truncate font-mono text-sm text-ink">
                 {baseUrl || '未连接服务器'}
@@ -414,6 +414,20 @@ export default function AiAccessPage() {
             <p className="mt-2.5 text-micro leading-relaxed text-ink-3">
               认证方式：<code className="rounded bg-surface-2 px-1 text-ink-2">Authorization: Bearer &lt;Key&gt;</code>
             </p>
+            {/* ★ 一键复制完整接入说明：外行只需复制这一段 + 贴 Key 即可，无需理解各个接口 */}
+            <div className="mt-3">
+              <Button
+                variant="primary"
+                block
+                icon={copied === 'prompt' ? Check : Copy}
+                onClick={() => void doCopy(capabilityPrompt(baseUrl, schema), 'prompt')}
+              >
+                复制完整接入说明（粘贴给 AI）
+              </Button>
+              <p className="mt-1.5 text-micro leading-relaxed text-ink-3">
+                这一段已含<strong className="text-ink-2"> 服务地址、鉴权方式、全部接口用法 </strong>。粘贴给你的 AI / Agent 后，再把「API 密钥」告诉它，即可直接读写。下方的地址与规范仅供参考。
+              </p>
+            </div>
           </StepCard>
 
           {/* 2 · API 密钥 */}
@@ -714,7 +728,7 @@ export default function AiAccessPage() {
                     icon={copied === 'prompt' ? Check : Copy}
                     onClick={() => void doCopy(capabilityPrompt(baseUrl, schema), 'prompt')}
                   >
-                    复制能力说明（粘贴给 AI）
+                    复制完整接入说明（粘贴给 AI）
                   </Button>
                 </div>
 
