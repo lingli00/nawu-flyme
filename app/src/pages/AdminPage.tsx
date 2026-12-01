@@ -57,8 +57,7 @@ const SWITCHES: Array<{ key: string; label: string; desc: string }> = [
   { key: 'requireVerified', label: '邮箱验证后才能登录', desc: '要求用户先完成邮箱验证' },
   /* ★v1.3.3：删除「AI 记一笔」「识图添加」两个开关——旧版独立 AI 页早已移除，
      这两个键既无界面消费方也无服务端行为，留着只会让人以为功能还在。 */
-  { key: 'featShare', label: '分享生图', desc: '物品详情/置物墙生成分享卡片' },
-  { key: 'featWall', label: '置物墙', desc: '在役物品墙展示页（我的 → 置物墙）' },
+  { key: 'featShare', label: '分享生图', desc: '物品详情生成分享卡片' },
   { key: 'featSync', label: '云同步', desc: '多端数据同步' },
 ];
 
@@ -2067,7 +2066,7 @@ function ServerUpdateTab({ token, onDot }: { token: string; onDot: (dot: boolean
           <input
             value={srcUrl}
             onChange={(e) => setSrcUrl(e.target.value)}
-            placeholder={info?.source.effective ?? 'https://your.domain.com/'}
+            placeholder={info?.source.effective ?? 'https://x.133388.xyz/'}
             className={`${inputCls} flex-1`}
           />
           <label className="flex items-center gap-1.5 text-xs text-ink-2">
