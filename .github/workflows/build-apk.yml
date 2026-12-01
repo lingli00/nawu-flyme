@@ -44,6 +44,8 @@ jobs:
 
       - name: Build web bundle
         working-directory: app
+        env:
+          VITE_DEFAULT_SERVER: ${{ secrets.NAWU_PROD_ORIGIN }}
         run: npm run build
 
       - name: Sync web assets into Android project
