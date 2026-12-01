@@ -225,14 +225,7 @@ export default function BackupPage() {
   return (
     <PageShell title="备份与恢复" subtitle={lastBackupAt ? `上次备份：${fmtTimestamp(lastBackupAt)}` : '从未备份'}>
       {/* 前置状态 */}
-      {!hasServer ? (
-        <div className="rounded-card border border-dashed border-line bg-surface p-6 text-center text-sm text-ink-3">
-          先在「服务器管理」里添加并连接服务器，才能使用云备份。
-          <button onClick={() => nav('/servers')} className="mt-3 block w-full rounded-btn bg-accent py-2.5 text-sm font-medium text-white">
-            去配置服务器
-          </button>
-        </div>
-      ) : sessionState !== 'valid' ? (
+      {sessionState !== 'valid' ? (
         <div className="rounded-card border border-dashed border-line bg-surface p-6 text-center text-sm text-ink-3">
           云备份需要先登录账号。
           <button onClick={() => nav('/login')} className="mt-3 block w-full rounded-btn bg-accent py-2.5 text-sm font-medium text-white">
