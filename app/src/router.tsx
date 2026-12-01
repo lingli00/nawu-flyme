@@ -43,12 +43,9 @@ function screen<P extends object>(Lazy: LazyExoticComponent<ComponentType<P>>): 
 }
 
 /* —— 引导 / 账号（P01–P04） —— */
-const ServerSetupPage = lazy(() => import('./pages/onboarding/ServerSetupPage'));
 const LoginPage = lazy(() => import('./pages/onboarding/LoginPage'));
 
 /* —— 连接 / 服务器管理（P05–P06） —— */
-const ServerManagePage = lazy(() => import('./pages/ServerManagePage'));
-const ServerEditPage = lazy(() => import('./pages/ServerEditPage'));
 
 /* —— 四大 Tab（P07–P09 / P20）—— 首屏只需要 /home，其余按需拉 —— */
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -61,7 +58,6 @@ const ManualRecordSheet = lazy(() => import('./pages/ManualRecordSheet'));
 const AiAccessPage = lazy(() => import('./pages/AiAccessPage'));
 
 /* —— 我的 / 数据（P21–P24） —— */
-const WallPage = lazy(() => import('./pages/WallPage'));
 const BackupPage = lazy(() => import('./pages/BackupPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const CategoryPage = lazy(() => import('./pages/CategoryPage'));
@@ -81,15 +77,11 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
  * 订阅编辑、分类管理等）暂留 Placeholder，后续迭代补齐。
  */
 export const AppRoutes: AppRoute[] = [
-  { path: '/onboarding/server', element: screen(ServerSetupPage) },
   // P02/P03/P04 合一：登录页内含 登录 / 注册 / 找回 三个 Tab
   { path: '/login', element: screen(LoginPage) },
   { path: '/register', element: screen(LoginPage) },
   { path: '/forgot', element: screen(LoginPage) },
 
-  { path: '/servers', element: screen(ServerManagePage) },
-  { path: '/servers/new', element: screen(ServerEditPage) },
-  { path: '/servers/:id', element: screen(ServerEditPage) },
 
   // —— 主流程（P07–P13）——
   // 首页 = 物品 + 订阅 合一（对齐原版竞品）；旧路由全部重定向回来。
@@ -118,7 +110,6 @@ export const AppRoutes: AppRoute[] = [
 
   // —— 我的 / 数据（P20–P24）——
   { path: '/me', element: page(MePage) },
-  { path: '/wall', element: screen(WallPage) },
   { path: '/backup', element: screen(BackupPage) },
   { path: '/settings', element: screen(SettingsPage) },
   { path: '/profile', element: <PlaceholderPage code="P23" title="账号资料" future="src/pages/ProfilePage.tsx" /> },
