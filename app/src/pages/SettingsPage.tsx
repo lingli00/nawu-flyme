@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageShell from '../components/layout/PageShell';
-import PageField from '../components/ui/PageField';
 import { Segmented } from '../components/ui/Segmented';
-import { Button, ButtonRow } from '../components/ui/Button';
+import { Button } from '../components/ui/Button';
 import { useAppStore, useSettingsStore, useUiStore, currentServer, toastSuccess, toastError } from '../store';
 import { CURRENCIES } from '../lib/money';
 import { fmtTimestamp } from '../lib/date';
@@ -14,7 +13,6 @@ import { asrModelBytes, asrResidentStatus, releaseAsrModel } from '../lib/offlin
 import { haptic } from '../lib/haptics';
 import { checkAppUpdate, fetchChannelManifest, lastUpdateLog, type AppUpdateTarget } from '../api/appUpdate';
 import { runAppUpdate, fmtSize, type UpdateProgress } from '../api/appUpdateFlow';
-import { chatComplete } from '../net/aiClient';
 import { syncNow, useSyncStore } from '../sync/engine';
 import type { ThemeMode } from '../types/entities';
 
@@ -38,43 +36,6 @@ export default function SettingsPage() {
   const syncLastAt = useSyncStore((s) => s.lastSyncAt);
   const syncPending = useSyncStore((s) => s.pending);
   const syncError = useSyncStore((s) => s.error);
-
-  const [aiEndpoint, setAiEndpoint] = useState(settings.aiEndpoint ?? '');
-  const [aiKey, setAiKey] = useState(settings.aiKey ?? '');
-  const [aiModel, setAiModel] = useState(settings.aiModel ?? '');
-  /** ★v1.1.3 测试连接中（发一句最小请求验证 endpoint/key/model 是否可用）。 */
-  const [testing, setTesting] = useState(false);
-
-  const saveAi = async () => {
-    await update({
-      aiEndpoint: aiEndpoint.trim().replace(/\/+$/, ''),
-      aiKey: aiKey.trim(),
-      aiModel: aiModel.trim(),
-    });
-    toastSuccess('AI 配置已保存');
-  };
-
-  /** 测试连接：拿输入框里的值（不强制先保存）发一句最小对话，验证三件套是否配对了。 */
-  const testAi = async () => {
-    const cfg = {
-      endpoint: aiEndpoint.trim().replace(/\/+$/, ''),
-      key: aiKey.trim(),
-      model: aiModel.trim() || 'gpt-4o-mini',
-    };
-    if (!cfg.endpoint || !cfg.key) {
-      toastError('请先填写接口地址和 API Key');
-      return;
-    }
-    setTesting(true);
-    try {
-      const text = await chatComplete(cfg, [{ role: 'user', content: 'ping，请只回复一个字：好' }], 15000);
-      toastSuccess(`连接成功，模型回复：${(text || '').slice(0, 20) || '（空）'}`);
-    } catch (e) {
-      toastError(`连接失败：${e instanceof Error && e.message ? e.message : '未知错误'}`);
-    } finally {
-      setTesting(false);
-    }
-  };
 
   /** ★v1.6.1 语音模型常驻开关（默认关闭）。 */
   const keepAsr = useSettingsStore((st) => st.settings.asrKeepModel === true);
@@ -216,54 +177,6 @@ export default function SettingsPage() {
           onChange={(v) => void setThemeMode(v)}
           options={THEMES.map((t) => ({ value: t.value, label: t.label }))}
         />
-      </section>
-
-      {/* AI 助手 */}
-      <section className="mt-3 rounded-card border border-line bg-surface p-4">
-        <h2 className="text-sm font-semibold">AI 助手（可选）</h2>
-        <p className="mt-1 text-micro leading-5 text-ink-3">
-          填 OpenAI 兼容接口直连第三方；留空则只使用本地识别规则。Key 只保存在本机。
-          配置后用于两处：① AI 记一笔（一句话 / 识图记账解析）② 报表页「AI 分析」（按当前粒度生成消费洞察）。
-        </p>
-        <div className="mt-3 space-y-3">
-          <PageField label="接口地址 Endpoint">
-            <input
-              value={aiEndpoint}
-              onChange={(e) => setAiEndpoint(e.target.value)}
-              placeholder="https://api.example.com/v1"
-              autoCapitalize="off"
-              className="h-11 w-full nw-input"
-            />
-          </PageField>
-          <PageField label="API Key">
-            <input
-              value={aiKey}
-              onChange={(e) => setAiKey(e.target.value)}
-              type="password"
-              placeholder="sk-…"
-              autoCapitalize="off"
-              className="h-11 w-full nw-input"
-            />
-          </PageField>
-          <PageField label="模型">
-            <input
-              value={aiModel}
-              onChange={(e) => setAiModel(e.target.value)}
-              placeholder="例如 gpt-4o-mini"
-              autoCapitalize="off"
-              className="h-11 w-full nw-input"
-            />
-          </PageField>
-          {/* ★v1.7.6 按钮组件化：保存是主操作（primary 且等分撑满），测试连接是次要动作 */}
-          <ButtonRow>
-            <Button variant="primary" size="md" block onClick={() => void saveAi()}>
-              保存 AI 配置
-            </Button>
-            <Button variant="outline" size="md" disabled={testing} onClick={() => void testAi()}>
-              {testing ? '测试中…' : '测试连接'}
-            </Button>
-          </ButtonRow>
-        </div>
       </section>
 
       {/* 同步 */}
@@ -511,7 +424,6 @@ export default function SettingsPage() {
         </section>
       ) : null}
 
-      {/* 服务器管理入口统一收敛在「我的」页（避免多路径重复），此处不再放置 */}
 
       <p className="mt-5 pb-2 text-center text-micro text-ink-3">
         纳物 · {isNative() ? 'App' : '网页版'} v{APP_VERSION}
