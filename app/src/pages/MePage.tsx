@@ -4,17 +4,15 @@ import {
   Brain,
   CircleUser,
   Cloud,
-  LayoutGrid,
   Monitor,
   Settings,
-  Server,
   Sparkles,
   Tags,
   ChevronRight,
   LogOut,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useAppStore, useAuthStore, useDataStore, useServerStore, useUiStore, currentServer, toastSuccess } from '../store';
+import { useAppStore, useAuthStore, useDataStore, useUiStore, currentServer, toastSuccess } from '../store';
 import { getProfile } from '../api/user';
 import { APP_VERSION } from '../lib/appVersion';
 import { isNative } from '../net/env';
@@ -46,7 +44,6 @@ const ENTRY_GROUPS: Array<{
   {
     title: '我的内容',
     items: [
-      { to: '/wall', Icon: LayoutGrid, label: '置物墙', desc: '在役物品一览 · 生成分享卡片' },
       { to: '/categories', Icon: Tags, label: '分类管理', desc: '自定义分类' },
       { to: '/rules', Icon: Brain, label: '识别规则', desc: '教 AI 记账：关键词 → 分类' },
       { to: '/ai', Icon: Sparkles, label: 'AI 接入', desc: '生成 API Key · 接入 Muse / 任意 AI' },
@@ -56,7 +53,6 @@ const ENTRY_GROUPS: Array<{
     title: '数据与系统',
     items: [
       { to: '/backup', Icon: Cloud, label: '备份与恢复', desc: '云备份 / 覆盖恢复' },
-      { to: '/servers', Icon: Server, label: '服务器管理', desc: '多服务器添加与切换' },
       { to: '/settings', Icon: Settings, label: '设置', desc: '主题 · AI · 同步 · 货币' },
     ],
   },
@@ -71,7 +67,6 @@ function MePage() {
   const session = useAuthStore((s) => s.session);
   const sessionState = useAuthStore((s) => s.sessionState);
   const offlineMode = useAppStore((s) => s.offlineMode);
-  const serverName = useServerStore((s) => s.servers.find((x) => x.id === s.currentId)?.alias);
   const loggedIn = sessionState === 'valid' && Boolean(session?.token);
   const server = currentServer();
   /** ★v1.1.9：当前壳模式——只在「手机版网页」下给「切到电脑版」入口，电脑版不重复出现。 */
@@ -161,7 +156,6 @@ function MePage() {
               <p className="truncate text-base font-semibold dt:text-lg">{name}</p>
               <p className="text-xs text-ink-3">
                 {STATE_LABEL[sessionState] ?? '未登录'}
-                {serverName ? ` · ${serverName}` : ' · 未连接服务器'}
                 {offlineMode ? ' · 离线记账' : ''}
               </p>
             </div>
